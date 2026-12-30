@@ -29,3 +29,8 @@
 - **Research: which streaming music players GNOME desktop users actually use**
   (Flathub install counts, distro popularity data, forum surveys), to choose
   the next players after SONE and Spotify. Later.
+
+- **SONE search fallback.** Mike asked SONE (2026-12-30) to support
+  `tidal://search/<url-encoded query>` links. If it lands, use it when no
+  Tidal ID is found, before the browser fallback: it needs no Tidal developer
+  credentials, though Mike picks the track from SONE's results himself.
