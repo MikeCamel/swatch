@@ -116,6 +116,11 @@ artist page.
   [SONE #383](https://github.com/lullabyX/sone/issues/383)).
 - Different suggestion criteria: most recent listens, artists not heard in a
   while, mood through ListenBrainz Radio tags, and new albums.
+- More feeds to merge: other scrobble services (such as Last.fm) and
+  streaming services' own mixes.
+- A simple input (a file or D-Bus) so the user or another tool can add tracks.
+- Shared lists with other users, for example ListenBrainz collaborative
+  playlists.
 
 ## Development
 

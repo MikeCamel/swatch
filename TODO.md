@@ -42,3 +42,21 @@
   (2026-12-30, https://github.com/lullabyX/sone/issues/383): a
   `tidal://tracks/<id>,<id>` link or MPRIS TrackList. Fallback if it doesn't
   land: have Swatch watch MPRIS and send the next track when one ends.
+
+- **Ideas from Mike (2026-12-30), not yet researched.** Notes are first
+  thoughts; check each before building.
+  - *Other scrobble services* (Last.fm, perhaps Libre.fm or Maloja): add as
+    more files in `sources/`. Last.fm's API needs a free API key and has
+    `track.getSimilar`/`artist.getSimilar` and top tracks, but (as far as
+    known) no personal recommendations endpoint.
+  - *Aggregate other feeds* (Tidal mixes, daily discovery, etc.): needs the
+    user's own Tidal login (OAuth), so it runs into the same developer-terms
+    question as the removed Tidal lookups. Check whether Tidal's current API
+    exposes user mixes officially. Spotify withdrew its recommendations
+    endpoint for new apps in late 2024.
+  - *Input API for AI or the user*: simplest is a "local list" source reading
+    a JSON file (e.g. `~/.local/share/swatch/inbox.json`) that anything can
+    write; a D-Bus method on the extension could follow.
+  - *Shared lists with other users*: prefer ListenBrainz playlists
+    (collaborators supported) or LB's "recommend to followers" as a source,
+    so Swatch needs no server of its own.
