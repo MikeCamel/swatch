@@ -54,9 +54,24 @@
     question as the removed Tidal lookups. Check whether Tidal's current API
     exposes user mixes officially. Spotify withdrew its recommendations
     endpoint for new apps in late 2024.
-  - *Input API for AI or the user*: simplest is a "local list" source reading
-    a JSON file (e.g. `~/.local/share/swatch/inbox.json`) that anything can
-    write; a D-Bus method on the extension could follow.
+  - *Input API for AI or the user*: a local file won't do (Mike, 2026-12-30):
+    Skein rarely runs on the listening machine, and the list should also be
+    reachable from Mike's phone. Candidate: a ListenBrainz playlist as the
+    shared store. Skein (or the user) writes to it through the LB API with a
+    token, Swatch reads it as a source on any machine, and the phone sees it on
+    the LB website. This also covers the shared-lists idea below.
   - *Shared lists with other users*: prefer ListenBrainz playlists
     (collaborators supported) or LB's "recommend to followers" as a source,
     so Swatch needs no server of its own.
+  - *Send lists of tracks to a player* (Mike, 2026-12-30), on desktop and
+    phone, not one track at a time. To research:
+    - Does Spotify allow it? Check whether the Web API still lets a
+      development-mode app create or replace a playlist and add to the queue
+      (the queue needs Premium), given the 2024-25 limits on new apps.
+    - ListenBrainz can export its playlists to Spotify (and possibly other
+      services); if that works, an LB playlist reaches the phone's Spotify
+      app with no code from us. Check the services and whether it can be
+      automated.
+    - Tidal: playlist writes need the user's OAuth login, so the same
+      developer-terms check as the removed lookups applies. On desktop, SONE
+      #383 covers the queueing side.

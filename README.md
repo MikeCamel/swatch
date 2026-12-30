@@ -118,7 +118,9 @@ artist page.
   while, mood through ListenBrainz Radio tags, and new albums.
 - More feeds to merge: other scrobble services (such as Last.fm) and
   streaming services' own mixes.
-- A simple input (a file or D-Bus) so the user or another tool can add tracks.
+- An input that works across machines and the phone (for example a
+  ListenBrainz playlist) so the user or another tool can add tracks.
+- Sending a whole list of tracks to a player, including on the phone.
 - Shared lists with other users, for example ListenBrainz collaborative
   playlists.
 
