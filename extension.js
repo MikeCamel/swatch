@@ -61,18 +61,18 @@ class SwatchIndicator extends PanelMenu.Button {
                     this._refresh(false);
             }, this);
 
-        // Cached tracks are stale once these change.
-        this._settings.connectObject('changed::hide-unplayable', () => {
-            if (this._tracks)
-                this._showTracks(this._tracks);
-        }, this);
-
-        for (const key of ['listenbrainz-user', 'track-count']) {
-            this._settings.connectObject(`changed::${key}`,
-                () => {
-                    this._fetchedAt = 0;
-                }, this);
+        // These only change which of the fetched tracks are shown.
+        for (const key of ['hide-unplayable', 'track-count']) {
+            this._settings.connectObject(`changed::${key}`, () => {
+                if (this._tracks)
+                    this._showTracks(this._tracks);
+            }, this);
         }
+
+        // Cached tracks are stale once the user changes.
+        this._settings.connectObject('changed::listenbrainz-user', () => {
+            this._fetchedAt = 0;
+        }, this);
 
         this._showMessage('Open the menu to load recommendations');
     }
@@ -137,51 +137,67 @@ class SwatchIndicator extends PanelMenu.Button {
 
     _showTracks(tracks) {
         this._trackSection.removeAll();
-        const rows = tracks.map(track => this._createTrackItem(track));
-        for (const {item} of rows)
-            this._trackSection.addMenuItem(item);
-        this._markPlayable(tracks, rows);
-    }
-
-    // Looks up each track's Tidal ID in the background and shows the flag on
-    // rows that will play directly. Answers are cached, so clicks are quicker too.
-    _markPlayable(tracks, rows) {
+        const count = this._settings.get_int('track-count');
         const template = this._settings.get_string('uri-template');
-        if (!this._settings.get_string('player-bus-name') || !template.includes('{tidalId}'))
+        const lookingUp = this._settings.get_string('player-bus-name') !== '' &&
+            template.includes('{tidalId}');
+
+        if (lookingUp && this._settings.get_boolean('hide-unplayable')) {
+            this._showPlayableOnly(tracks, count);
             return;
+        }
 
         const generation = ++this._showGeneration;
-        const current = () => generation === this._showGeneration;
-
-        // When hiding, rows stay hidden until their link is found.
-        const hide = this._settings.get_boolean('hide-unplayable');
-        let status = null;
-        if (hide) {
-            for (const {item} of rows)
-                item.visible = false;
-            status = new PopupMenu.PopupMenuItem('Checking which tracks will play…', {reactive: false});
-            this._trackSection.addMenuItem(status);
-        }
-
-        const lookups = tracks.map((track, i) =>
+        for (const track of tracks.slice(0, count)) {
+            const {item, flag} = this._createTrackItem(track);
+            this._trackSection.addMenuItem(item);
+            if (!lookingUp)
+                continue;
+            // Flag rows that will play directly. Answers are cached, so clicks are quicker too.
             this._resolver.resolve(track).then(id => {
                 // Skip rows replaced by a refresh since the lookup started.
-                if (id && current()) {
-                    rows[i].flag.opacity = 255;
-                    rows[i].item.visible = true;
-                }
-            }).catch(() => {}));
-
-        if (hide) {
-            Promise.all(lookups).then(() => {
-                if (!current())
-                    return;
-                if (rows.some(({item}) => item.visible))
-                    status.destroy();
-                else
-                    status.label.text = 'None of these tracks has a direct link';
-            });
+                if (id && generation === this._showGeneration)
+                    flag.opacity = 255;
+            }).catch(() => {});
         }
+    }
+
+    // Works down the playlist until it has found enough tracks with a direct
+    // link, adding each row as its link is found.
+    async _showPlayableOnly(tracks, count) {
+        const generation = ++this._showGeneration;
+        const status = new PopupMenu.PopupMenuItem('Checking which tracks will play…', {reactive: false});
+        this._trackSection.addMenuItem(status);
+
+        let shown = 0;
+        for (const track of tracks) {
+            if (shown >= count)
+                break;
+
+            let id;
+            try {
+                // One at a time, so the search stops as soon as enough are found
+                // and MusicBrainz is not asked about the rest of the playlist.
+                // eslint-disable-next-line no-await-in-loop
+                id = await this._resolver.resolve(track);
+            } catch {
+                return; // cancelled: the extension was disabled
+            }
+            if (generation !== this._showGeneration)
+                return;
+
+            if (id) {
+                const {item, flag} = this._createTrackItem(track);
+                flag.opacity = 255;
+                this._trackSection.addMenuItem(item, shown);
+                shown++;
+            }
+        }
+
+        if (shown === 0)
+            status.label.text = 'None of these tracks has a direct link';
+        else
+            status.destroy();
     }
 
     _createTrackItem(track) {

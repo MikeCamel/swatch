@@ -66,11 +66,10 @@ function toTrack(jspfTrack) {
  *
  * @param {Gio.Settings} settings - the extension settings
  * @param {Gio.Cancellable} cancellable - cancels the request
- * @returns {Promise<object[]>} tracks, empty if ListenBrainz has none for the user
+ * @returns {Promise<object[]>} all the playlist's tracks, empty if ListenBrainz has none for the user
  */
 export async function fetchTracks(settings, cancellable) {
     const user = encodeURIComponent(settings.get_string('listenbrainz-user'));
-    const count = settings.get_int('track-count');
     const session = new Soup.Session({user_agent: USER_AGENT});
 
     try {
@@ -80,7 +79,7 @@ export async function fetchTracks(settings, cancellable) {
             return [];
 
         const {playlist} = await getJson(session, `/playlist/${playlistId}`, cancellable);
-        return playlist.track.slice(0, count).map(toTrack);
+        return playlist.track.map(toTrack);
     } finally {
         session.abort();
     }
