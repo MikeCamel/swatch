@@ -42,6 +42,7 @@
   clause on combining Tidal content with other services before reviving it.
 
 - **"Play available tracks".** SONE's MPRIS OpenUri replaces its queue with one
-  track, and it has no MPRIS TrackList or queueing link. Options: ask SONE for
-  a queueing route, or have Swatch watch MPRIS and send the next track when one
-  ends.
+  track, and it has no MPRIS TrackList or queueing link. Requested from SONE
+  (2026-12-30, https://github.com/lullabyX/sone/issues/383): a
+  `tidal://tracks/<id>,<id>` link or MPRIS TrackList. Fallback if it doesn't
+  land: have Swatch watch MPRIS and send the next track when one ends.
