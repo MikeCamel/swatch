@@ -93,7 +93,7 @@ up to two minutes.
   users use.
 - Tidal catalogue lookups (by ISRC, then by artist and title) through a
   user-registered Tidal developer app, for tracks MusicBrainz has no link for.
-  Built and then removed before release; see commit 5ce621e.
+  Built and then removed before release; see commit 78f8d5d.
 - Play all the available tracks in order (needs queueing support in SONE; see
   [SONE #383](https://github.com/lullabyX/sone/issues/383)).
 - Different suggestion criteria: most recent listens, artists not heard in a

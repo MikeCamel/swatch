@@ -31,7 +31,7 @@
 
 - **Tidal developer app (possible improvement).** ISRC and text-search
   lookups through Tidal's API were built, then removed from settings and code
-  (Mike, 2026-12-30). The last version with them is commit 5ce621e
+  (Mike, 2026-12-30). The last version with them is commit 78f8d5d
   (`resolvers/tidal.js`, Tidal group in `prefs.js`). Check the developer terms'
   clause on combining Tidal content with other services before reviving it.
 
