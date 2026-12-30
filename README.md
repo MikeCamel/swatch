@@ -16,8 +16,8 @@ Early, v0.1. Targets GNOME Shell 51 only.
   such playlists see an explanatory message. No other source exists yet.
 - Tracks play on Tidal (through the SONE app) or Spotify, in the desktop app
   or the service's web player. With no service chosen, a click opens the
-  recording on MusicBrainz. Tidal through SONE has been tried; Spotify has not
-  yet.
+  recording on MusicBrainz. Both services have been tried, in the app and the
+  web player.
 - ListenBrainz gives MusicBrainz IDs, not streaming-service IDs, so Swatch
   looks up each track's links on MusicBrainz (see below).
 
@@ -75,9 +75,12 @@ Swatch finds each track's ID from MusicBrainz: the recording's URL
 relationships are checked for a link to the service's track page. Requests
 identify Swatch and are spaced at least 1.1 seconds apart, as MusicBrainz asks.
 Release links are ignored, because they name an album, not a track. Tracks
-with a link are marked with a play icon; clicking a track without one opens a
-search on the service: in the Spotify app, or otherwise in your browser. A recording's links are remembered
-until the extension is disabled, so changing service needs no new look-ups.
+with a link are marked with a play icon. Clicking a track without one opens a
+search for it instead: in the Spotify app, or on the service's website when
+using the web player or Tidal (SONE has no search link yet; see
+[SONE #382](https://github.com/lullabyX/sone/issues/382)). A recording's links
+are remembered until the extension is disabled, so changing service needs no
+new look-ups.
 
 With **Hide tracks that need an extra look-up** switched on, Swatch works down
 the recommendation playlist until it has found enough tracks with a link, for
@@ -91,10 +94,11 @@ up to two minutes.
 - Tidal catalogue lookups (by ISRC, then by artist and title) through a
   user-registered Tidal developer app, for tracks MusicBrainz has no link for.
   Built and then removed before release; see commit 5ce621e.
-- Play all the available tracks in order (needs queueing support in SONE).
+- Play all the available tracks in order (needs queueing support in SONE; see
+  [SONE #383](https://github.com/lullabyX/sone/issues/383)).
 - Different suggestion criteria: most recent listens, artists not heard in a
   while, mood through ListenBrainz Radio tags, and new albums.
-- Better artist links.
+- Artist button opens the artist in the chosen service, not MusicBrainz.
 
 ## Development
 
