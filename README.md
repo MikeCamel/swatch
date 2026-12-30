@@ -2,7 +2,7 @@
 
 A GNOME Shell top-bar indicator that lists recommended tracks from
 [ListenBrainz](https://listenbrainz.org). Click a track to play it; click the
-small info button beside it to open the artist on MusicBrainz.
+small info button beside it to open the artist in the same service.
 
 > **Written with substantial AI assistance.** This extension was written by
 > Skein, an AI assistant, with Mike Bursell directing and reviewing the work.
@@ -86,6 +86,15 @@ With **Hide tracks that need an extra look-up** switched on, Swatch works down
 the recommendation playlist until it has found enough tracks with a link, for
 up to two minutes.
 
+The info button beside each track opens the artist in the chosen service: the
+app (`tidal://artist/<id>` or `spotify:artist:<id>`) or, with the web player
+switched on, the artist's page on the website. The artist ID comes from the
+artist's URL relationships on MusicBrainz. With no service chosen, or no link
+for the artist, it opens the artist on MusicBrainz. Clicks jump ahead of the
+background look-ups that set the play icons. The Spotify app also starts
+playing the artist's songs when it opens an artist link; SONE just shows the
+artist page.
+
 ## Future work
 
 - More scrobble sources beyond ListenBrainz.
@@ -98,7 +107,6 @@ up to two minutes.
   [SONE #383](https://github.com/lullabyX/sone/issues/383)).
 - Different suggestion criteria: most recent listens, artists not heard in a
   while, mood through ListenBrainz Radio tags, and new albums.
-- Artist button opens the artist in the chosen service, not MusicBrainz.
 
 ## Development
 

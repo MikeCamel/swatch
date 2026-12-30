@@ -8,21 +8,24 @@
   honkhonk, or `rsync` with excludes. Pick one and document it in the README
   in place of the `scp -r` step.
 
-- **Artist button opens the artist in the player's own service.** It opens the
-  MusicBrainz artist page at the moment. With SONE, `tidal://artist/<id>`
-  opens the artist view (SONE's link handler supports `artist`). The Tidal
-  artist ID can come from MusicBrainz artist url-rels, or from Tidal search as
-  the fallback, just as track IDs do. Keep MusicBrainz as the fallback, and
-  make the target follow the configured player when other players are added.
-
 - **Other players: streaming-service players only** (Mike, 2026-12-30).
   Swatch targets players of external (streaming) sources, not local-file
   players such as Decibels or GNOME Music. Tidal (SONE) and Spotify are in;
   add more by extending `services.js`.
 
-- **Research: which streaming music players GNOME desktop users actually use**
-  (Flathub install counts, distro popularity data, forum surveys), to choose
-  the next players after SONE and Spotify. Later.
+- **Next players** (research 2026-12-30, Flathub installs, total and per day
+  over the last 30 days; installs, not active users):
+  - Other Tidal clients: tidal-hifi (232k, ~126/day) and High Tide (31k,
+    ~58/day) register `tidal://`, like SONE (24k, ~87/day). Check their MPRIS
+    bus names and whether `OpenUri` works.
+  - Other Spotify clients: Spot, Riff (~104/day, growing) and Spotube register
+    `spotify:`. Check bus names and `OpenUri`.
+  - New services: Deezer (`dev.aunetx.deezer`, 130k, registers `deezer://`;
+    path format unknown), Apple Music through Cider (261k; `music://`,
+    unclear) or YouTube Music (YTMDesktop 189k; web links only, no scheme).
+  - Idea: make the player a choice within each service (which client's MPRIS
+    bus name to use), since opening a link already reaches whichever client
+    handles the scheme.
 
 - **SONE search fallback.** Mike asked SONE (2026-12-30, https://github.com/lullabyX/sone/issues/382) to support
   `tidal://search/<url-encoded query>` links. If it lands, use it when no

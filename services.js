@@ -5,6 +5,8 @@
 // recognise the service's track links on MusicBrainz, and how to open a track
 // in the desktop app (over MPRIS, or by its link) or in the web player.
 // appSearchUri is optional: a link that opens a search in the desktop app.
+// The artist* entries do the same for artist pages, which the artist button
+// opens.
 export const SERVICES = {
     tidal: {
         name: 'Tidal (SONE)',
@@ -13,6 +15,9 @@ export const SERVICES = {
         appUri: id => `tidal://track/${id}`,
         webUrl: id => `https://tidal.com/browse/track/${id}`,
         searchUrl: query => `https://tidal.com/search?q=${encodeURIComponent(query)}`,
+        artistLinkPattern: /^https?:\/\/(?:www\.|listen\.)?tidal\.com\/(?:browse\/)?artist\/(\d+)/,
+        artistAppUri: id => `tidal://artist/${id}`,
+        artistWebUrl: id => `https://tidal.com/browse/artist/${id}`,
     },
     spotify: {
         name: 'Spotify',
@@ -22,6 +27,9 @@ export const SERVICES = {
         webUrl: id => `https://open.spotify.com/track/${id}`,
         searchUrl: query => `https://open.spotify.com/search/${encodeURIComponent(query)}`,
         appSearchUri: query => `spotify:search:${encodeURIComponent(query)}`,
+        artistLinkPattern: /^https?:\/\/open\.spotify\.com\/artist\/([A-Za-z0-9]{22})/,
+        artistAppUri: id => `spotify:artist:${id}`,
+        artistWebUrl: id => `https://open.spotify.com/artist/${id}`,
     },
 };
 

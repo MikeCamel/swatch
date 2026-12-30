@@ -83,7 +83,7 @@ export async function playTrack(track, settings, resolver) {
         }
 
         const useWebPlayer = settings.get_boolean('use-web-player');
-        const id = await resolver.resolve(track, service);
+        const id = await resolver.resolve(track, service, true);
         if (!id) {
             searchFor(track, service, useWebPlayer);
             return;
@@ -98,5 +98,47 @@ export async function playTrack(track, settings, resolver) {
             return;
         console.error(`Swatch: could not play "${track.title}": ${e.message}`);
         Main.notify('Swatch could not play the track', e.message);
+    }
+}
+
+/**
+ * Open a track's artist on the streaming service chosen in the settings, or
+ * on MusicBrainz when there is no service or no link to the artist.
+ *
+ * @param {object} track - a track as returned by fetchTracks()
+ * @param {Gio.Settings} settings - the extension settings
+ * @param {LinkResolver} resolver - finds the artist's ID on the service
+ */
+export async function openArtist(track, settings, resolver) {
+    const musicBrainzUrl = `https://musicbrainz.org/artist/${track.artistMbid}`;
+    const service = chosenService(settings);
+
+    try {
+        const id = service ? await resolver.resolveArtist(track, service) : null;
+        if (!id) {
+            openUri(musicBrainzUrl);
+            if (service) {
+                Main.notify(`${track.artist} not linked to ${service.name}`,
+                    'Opened the artist on MusicBrainz instead.');
+            }
+            return;
+        }
+
+        // Opening the link (not MPRIS OpenUri, which is for playing) shows the
+        // artist page in the app, starting it if need be.
+        if (settings.get_boolean('use-web-player')) {
+            openUri(service.artistWebUrl(id));
+            return;
+        }
+        try {
+            openUri(service.artistAppUri(id));
+        } catch {
+            openUri(service.artistWebUrl(id));
+        }
+    } catch (e) {
+        if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            return;
+        console.error(`Swatch: could not open "${track.artist}": ${e.message}`);
+        Main.notify('Swatch could not open the artist', e.message);
     }
 }

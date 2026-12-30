@@ -12,7 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {playTrack} from './player.js';
+import {openArtist, playTrack} from './player.js';
 import {LinkResolver} from './resolvers/links.js';
 import {chosenService} from './services.js';
 import {fetchTracks} from './sources/listenbrainz.js';
@@ -238,7 +238,7 @@ class SwatchIndicator extends PanelMenu.Button {
         if (track.artistMbid) {
             const artistButton = new St.Button({
                 style_class: 'icon-button',
-                accessible_name: 'Artist on MusicBrainz',
+                accessible_name: `About ${track.artist}`,
                 y_align: Clutter.ActorAlign.CENTER,
                 child: new St.Icon({
                     icon_name: 'help-about-symbolic',
@@ -246,8 +246,7 @@ class SwatchIndicator extends PanelMenu.Button {
                 }),
             });
             artistButton.connect('clicked', () => {
-                Gio.AppInfo.launch_default_for_uri(
-                    `https://musicbrainz.org/artist/${track.artistMbid}`, null);
+                openArtist(track, this._settings, this._resolver);
                 this.menu.close();
             });
             item.add_child(artistButton);
