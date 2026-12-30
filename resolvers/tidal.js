@@ -76,7 +76,7 @@ export class TidalResolver {
     constructor(settings) {
         this._settings = settings;
         this._cancellable = new Gio.Cancellable();
-        this._session = new Soup.Session({user_agent: USER_AGENT});
+        this._session = new Soup.Session({user_agent: USER_AGENT, timeout: 20});
         this._cache = new Map();
         this._musicBrainzQueue = Promise.resolve();
         this._lastMusicBrainzRequest = -MUSICBRAINZ_INTERVAL_MS;

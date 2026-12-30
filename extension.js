@@ -4,6 +4,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -14,6 +15,9 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {playTrack} from './player.js';
 import {TidalResolver} from './resolvers/tidal.js';
 import {fetchTracks} from './sources/listenbrainz.js';
+
+// How long to keep looking for playable tracks before showing what was found.
+const PLAYABLE_SEARCH_LIMIT_S = 60;
 
 const Indicator = GObject.registerClass(
 class SwatchIndicator extends PanelMenu.Button {
@@ -169,10 +173,16 @@ class SwatchIndicator extends PanelMenu.Button {
         const status = new PopupMenu.PopupMenuItem('Checking which tracks will play…', {reactive: false});
         this._trackSection.addMenuItem(status);
 
+        const deadline = GLib.get_monotonic_time() + PLAYABLE_SEARCH_LIMIT_S * 1000000;
         let shown = 0;
+        let timedOut = false;
         for (const track of tracks) {
             if (shown >= count)
                 break;
+            if (GLib.get_monotonic_time() > deadline) {
+                timedOut = true;
+                break;
+            }
 
             let id;
             try {
@@ -194,7 +204,10 @@ class SwatchIndicator extends PanelMenu.Button {
             }
         }
 
-        if (shown === 0)
+        // Answers found so far are cached, so a refresh carries on from here.
+        if (timedOut)
+            status.label.text = `Found ${shown} of ${count} in a minute. Refresh to look further.`;
+        else if (shown === 0)
             status.label.text = 'None of these tracks has a direct link';
         else
             status.destroy();

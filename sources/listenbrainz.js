@@ -70,7 +70,7 @@ function toTrack(jspfTrack) {
  */
 export async function fetchTracks(settings, cancellable) {
     const user = encodeURIComponent(settings.get_string('listenbrainz-user'));
-    const session = new Soup.Session({user_agent: USER_AGENT});
+    const session = new Soup.Session({user_agent: USER_AGENT, timeout: 20});
 
     try {
         const created = await getJson(session, `/user/${user}/playlists/createdfor`, cancellable);
