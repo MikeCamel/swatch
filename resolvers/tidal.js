@@ -121,12 +121,24 @@ export class TidalResolver {
     }
 
     async _lookUp(track) {
-        const fromMusicBrainz = await this._attempt(() => this._fromMusicBrainz(track));
+        let isrcs = [];
+        const fromMusicBrainz = await this._attempt(async () => {
+            const recording = await this._fromMusicBrainz(track);
+            isrcs = recording.isrcs;
+            return recording.tidalId;
+        });
         if (fromMusicBrainz.id)
             return {id: fromMusicBrainz.id, final: true};
 
+        const fromIsrc = await this._attempt(() => this._fromTidalIsrc(isrcs));
+        if (fromIsrc.id)
+            return {id: fromIsrc.id, final: true};
+
         const fromSearch = await this._attempt(() => this._fromTidalSearch(track));
-        return {id: fromSearch.id, final: !fromMusicBrainz.failed && !fromSearch.failed};
+        return {
+            id: fromSearch.id,
+            final: !fromMusicBrainz.failed && !fromIsrc.failed && !fromSearch.failed,
+        };
     }
 
     // Runs one lookup; a failure is logged and treated as "not found".
@@ -171,11 +183,12 @@ export class TidalResolver {
     }
 
     async _fromMusicBrainz(track) {
+        const none = {tidalId: null, isrcs: []};
         if (!track.recordingMbid)
-            return null;
+            return none;
 
         const mbid = encodeURIComponent(track.recordingMbid);
-        const path = `/recording/${mbid}?inc=url-rels&fmt=json`;
+        const path = `/recording/${mbid}?inc=url-rels+isrcs&fmt=json`;
         let response = await this._musicBrainzGet(path);
         // MusicBrainz answers 503 when it is busy; one retry after a pause usually works.
         if (response.status === Soup.Status.SERVICE_UNAVAILABLE) {
@@ -184,16 +197,20 @@ export class TidalResolver {
         }
         const {status, body} = response;
         if (status === Soup.Status.NOT_FOUND)
-            return null;
+            return none;
         if (status !== Soup.Status.OK)
             throw new Error(`MusicBrainz returned HTTP ${status}`);
 
-        for (const relation of JSON.parse(body).relations ?? []) {
+        const recording = JSON.parse(body);
+        let tidalId = null;
+        for (const relation of recording.relations ?? []) {
             const match = TIDAL_TRACK_LINK.exec(relation.url?.resource ?? '');
-            if (match)
-                return match[1];
+            if (match) {
+                tidalId = match[1];
+                break;
+            }
         }
-        return null;
+        return {tidalId, isrcs: recording.isrcs ?? []};
     }
 
     // Tidal developer API: client-credentials sign-in, then a catalogue search.
@@ -220,7 +237,9 @@ export class TidalResolver {
         return this._token;
     }
 
-    async _fromTidalSearch(track) {
+    // Sends a GET to the Tidal API; returns the parsed reply, or null when no
+    // client ID and secret are set.
+    async _tidalGet(pathAndQuery) {
         const clientId = this._settings.get_string('tidal-client-id').trim();
         const clientSecret = this._settings.get_string('tidal-client-secret').trim();
         if (!clientId || !clientSecret)
@@ -228,9 +247,7 @@ export class TidalResolver {
 
         const token = await this._getToken(clientId, clientSecret);
         const country = this._settings.get_string('tidal-country').trim().toUpperCase();
-        const query = encodeURIComponent(`${track.artist} ${track.title}`);
-        const url = `${TIDAL_API_URL}/searchResults?filter%5Bquery%5D=${query}` +
-            `&countryCode=${encodeURIComponent(country)}&include=tracks.artists`;
+        const url = `${TIDAL_API_URL}${pathAndQuery}&countryCode=${encodeURIComponent(country)}`;
 
         const message = Soup.Message.new('GET', url);
         message.request_headers.append('Accept', 'application/vnd.api+json');
@@ -240,9 +257,25 @@ export class TidalResolver {
         if (status === Soup.Status.UNAUTHORIZED)
             this._token = null;
         if (status !== Soup.Status.OK)
-            throw new Error(`Tidal search returned HTTP ${status}`);
+            throw new Error(`Tidal API returned HTTP ${status}`);
+        return JSON.parse(body);
+    }
 
-        return this._pickTrack(JSON.parse(body), track);
+    // An ISRC identifies one recording, so a match needs no title checks.
+    // A recording can have several; the first is enough in practice.
+    async _fromTidalIsrc(isrcs) {
+        if (isrcs.length === 0)
+            return null;
+        const document = await this._tidalGet(
+            `/tracks?filter%5Bisrc%5D=${encodeURIComponent(isrcs[0])}`);
+        return document?.data?.[0]?.id ?? null;
+    }
+
+    async _fromTidalSearch(track) {
+        const query = encodeURIComponent(`${track.artist} ${track.title}`);
+        const document = await this._tidalGet(
+            `/searchResults?filter%5Bquery%5D=${query}&include=tracks.artists`);
+        return document ? this._pickTrack(document, track) : null;
     }
 
     // The response is a JSON:API document: the search result lists its tracks
