@@ -63,11 +63,20 @@ Choose a service under **Play on** in the preferences:
 
 - **Tidal (SONE).** Plays in [SONE](https://github.com/lullabyX/sone), a Tidal
   client for Linux, through MPRIS `OpenUri` with `tidal://track/<id>` links.
+- **Tidal (High Tide).** Plays in
+  [High Tide](https://github.com/Nokse22/high-tide) by opening the
+  `tidal://track/<id>` link in it (High Tide has no MPRIS `OpenUri`).
+- **Tidal (TIDAL Hi-Fi).** Opens the track's page in
+  [TIDAL Hi-Fi](https://github.com/Mastermindzh/tidal-hifi), a wrapper for the
+  Tidal website, by opening the `tidal://` link in it. You may need to press
+  play.
 - **Spotify.** Plays in the Spotify desktop app through MPRIS `OpenUri` with
   `spotify:track:<id>` links.
 
-If the app is not running, Swatch opens the track's link instead, which starts
-the app with that track. Switch on **Use the web player** to open the track's
+If the app is not running, or has no MPRIS `OpenUri`, Swatch opens the link in
+the chosen app, which starts it if need be. It picks the app by its `.desktop`
+file, not by whichever app is the default for the link type, so the choice
+holds with several Tidal apps installed. Switch on **Use the web player** to open the track's
 page on tidal.com or open.spotify.com in your browser instead; you may need to
 press play there.
 

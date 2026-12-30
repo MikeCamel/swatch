@@ -26,24 +26,46 @@ async function isRunning(busName) {
     return running;
 }
 
+// The installed app to open the service's links with: the default handler for
+// the link type if it is the chosen app, otherwise the first of the app's
+// .desktop files that is installed and accepts links.
+function findApp(app, uri) {
+    const scheme = GLib.uri_peek_scheme(uri);
+    const handler = scheme ? Gio.AppInfo.get_default_for_uri_scheme(scheme) : null;
+    if (handler && app.desktopIds.includes(handler.get_id()))
+        return handler;
+
+    for (const desktopId of app.desktopIds) {
+        const appInfo = Gio.DesktopAppInfo.new(desktopId);
+        if (appInfo?.supports_uris())
+            return appInfo;
+    }
+    return null;
+}
+
+// Opens a link in the chosen app, starting it if need be. The apps pass links
+// on to a copy that is already running.
+function openInApp(app, uri) {
+    const appInfo = findApp(app, uri);
+    if (!appInfo)
+        throw new Error(`Swatch could not find ${app.name}. Check that it is installed.`);
+    appInfo.launch_uris([uri], null);
+}
+
 async function playInApp(service, id) {
     const uri = service.appUri(id);
-    if (await isRunning(service.busName)) {
+    const {app} = service;
+    if (app.busName && await isRunning(app.busName)) {
         await Gio.DBus.session.call(
-            service.busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
+            app.busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
             new GLib.Variant('(s)', [uri]),
             null, Gio.DBusCallFlags.NO_AUTO_START, -1, null);
         return;
     }
 
-    // The apps handle their own links, so opening one starts the app and
-    // plays the track.
-    try {
-        openUri(uri);
-    } catch {
-        throw new Error(`${service.name} is not running, and no app is set up to open its links. ` +
-            'Start it and try again.');
-    }
+    // The apps handle their own links, so opening one starts the app (if need
+    // be) and plays the track.
+    openInApp(app, uri);
 }
 
 // Without a track ID, search the service: in the desktop app when it accepts
@@ -52,7 +74,7 @@ function searchFor(track, service, useWebPlayer) {
     const query = `${track.artist} ${track.title}`;
     if (service.appSearchUri && !useWebPlayer) {
         try {
-            openUri(service.appSearchUri(query));
+            openInApp(service.app, service.appSearchUri(query));
             return;
         } catch {
             // No app handles the link; fall back to the browser.
@@ -130,11 +152,7 @@ export async function openArtist(track, settings, resolver) {
             openUri(service.artistWebUrl(id));
             return;
         }
-        try {
-            openUri(service.artistAppUri(id));
-        } catch {
-            openUri(service.artistWebUrl(id));
-        }
+        openInApp(service.app, service.artistAppUri(id));
     } catch (e) {
         if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
             return;

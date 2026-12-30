@@ -15,17 +15,16 @@
 
 - **Next players** (research 2026-12-30, Flathub installs, total and per day
   over the last 30 days; installs, not active users):
-  - Other Tidal clients: tidal-hifi (232k, ~126/day) and High Tide (31k,
-    ~58/day) register `tidal://`, like SONE (24k, ~87/day). Check their MPRIS
-    bus names and whether `OpenUri` works.
+  - Other Tidal clients: High Tide and TIDAL Hi-Fi added 2026-12-30 (neither
+    has MPRIS `OpenUri`; Swatch opens `tidal://` links in them). To test.
   - Other Spotify clients: Spot, Riff (~104/day, growing) and Spotube register
     `spotify:`. Check bus names and `OpenUri`.
   - New services: Deezer (`dev.aunetx.deezer`, 130k, registers `deezer://`;
     path format unknown), Apple Music through Cider (261k; `music://`,
     unclear) or YouTube Music (YTMDesktop 189k; web links only, no scheme).
-  - Idea: make the player a choice within each service (which client's MPRIS
-    bus name to use), since opening a link already reaches whichever client
-    handles the scheme.
+  - Each app is its own entry in `services.js` (sharing the service's link
+    patterns), so adding a Spotify client is one entry plus checking its
+    `.desktop` id and whether its MPRIS `OpenUri` works.
 
 - **SONE search fallback.** Mike asked SONE (2026-12-30, https://github.com/lullabyX/sone/issues/382) to support
   `tidal://search/<url-encoded query>` links. If it lands, use it when no

@@ -22,11 +22,13 @@
       <choices>
         <choice value=""/>
         <choice value="tidal"/>
+        <choice value="tidal-high-tide"/>
+        <choice value="tidal-hifi"/>
         <choice value="spotify"/>
       </choices>
       <default>""</default>
       <summary>Streaming service</summary>
-      <description>Where to play tracks: "tidal" (through the SONE app), "spotify", or empty to open tracks on MusicBrainz.</description>
+      <description>Where to play tracks: "tidal" (through the SONE app), "tidal-high-tide", "tidal-hifi", "spotify", or empty to open tracks on MusicBrainz.</description>
     </key>
     <key name="use-web-player" type="b">
       <default>false</default>
