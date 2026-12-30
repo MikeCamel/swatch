@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright 2026 Mike Bursell
+
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+export default class SwatchPreferences extends ExtensionPreferences {
+    fillPreferencesWindow(window) {
+        // The window keeps the settings alive for as long as it is open.
+        window._settings = this.getSettings();
+
+        const page = new Adw.PreferencesPage();
+        page.add(this._createSourceGroup(window._settings));
+        page.add(this._createPlayerGroup(window._settings));
+        window.add(page);
+    }
+
+    _createSourceGroup(settings) {
+        const group = new Adw.PreferencesGroup({
+            title: 'Recommendations',
+            description: 'Tracks come from the recommendation playlists ListenBrainz creates for a user.',
+        });
+
+        const userRow = new Adw.EntryRow({title: 'ListenBrainz user'});
+        settings.bind('listenbrainz-user', userRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        group.add(userRow);
+
+        group.add(this._createSpinRow(settings, 'track-count', 'Number of tracks', 1, 50));
+
+        const cacheRow = this._createSpinRow(settings, 'cache-hours', 'Cache lifetime (hours)', 0, 168);
+        cacheRow.subtitle = 'Zero fetches every time the menu opens';
+        group.add(cacheRow);
+
+        return group;
+    }
+
+    _createPlayerGroup(settings) {
+        const group = new Adw.PreferencesGroup({
+            title: 'Playback',
+            description: 'Optional. Without these, a click opens the recording on MusicBrainz. ' +
+                'Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}.',
+        });
+
+        const busRow = new Adw.EntryRow({title: 'Player D-Bus name (MPRIS)'});
+        settings.bind('player-bus-name', busRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        group.add(busRow);
+
+        const templateRow = new Adw.EntryRow({title: 'Track URI template'});
+        settings.bind('uri-template', templateRow, 'text', Gio.SettingsBindFlags.DEFAULT);
+        group.add(templateRow);
+
+        return group;
+    }
+
+    _createSpinRow(settings, key, title, lower, upper) {
+        const row = new Adw.SpinRow({
+            title,
+            adjustment: new Adw.Adjustment({
+                lower,
+                upper,
+                step_increment: 1,
+                page_increment: 5,
+            }),
+        });
+        settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+        return row;
+    }
+}

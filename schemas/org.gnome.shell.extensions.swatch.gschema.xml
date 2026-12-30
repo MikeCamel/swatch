@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.swatch" path="/org/gnome/shell/extensions/swatch/">
+    <key name="listenbrainz-user" type="s">
+      <default>"MikeCamel"</default>
+      <summary>ListenBrainz user</summary>
+      <description>The user whose recommendations are shown.</description>
+    </key>
+    <key name="track-count" type="i">
+      <range min="1" max="50"/>
+      <default>12</default>
+      <summary>Number of tracks</summary>
+      <description>How many recommended tracks to list in the menu.</description>
+    </key>
+    <key name="cache-hours" type="i">
+      <range min="0" max="168"/>
+      <default>6</default>
+      <summary>Cache lifetime in hours</summary>
+      <description>How long recommendations are kept before being fetched again. Zero fetches every time the menu opens.</description>
+    </key>
+    <key name="player-bus-name" type="s">
+      <default>""</default>
+      <summary>Player D-Bus name</summary>
+      <description>MPRIS bus name of the player, for example org.mpris.MediaPlayer2.sone.</description>
+    </key>
+    <key name="uri-template" type="s">
+      <default>""</default>
+      <summary>Track URI template</summary>
+      <description>URI passed to the player's OpenUri method. Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}.</description>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright 2026 Mike Bursell
+
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+import {playTrack} from './player.js';
+import {fetchTracks} from './sources/listenbrainz.js';
+
+const Indicator = GObject.registerClass(
+class SwatchIndicator extends PanelMenu.Button {
+    _init(extension) {
+        super._init(0.0, 'Swatch');
+
+        this._extension = extension;
+        this._settings = extension.getSettings();
+        this._tracks = null;
+        this._fetchedAt = 0;
+        this._cancellable = null;
+
+        this.add_child(new St.Icon({
+            icon_name: 'audio-x-generic-symbolic',
+            style_class: 'system-status-icon',
+        }));
+
+        this._trackSection = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._trackSection);
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+        const refreshItem = new PopupMenu.PopupMenuItem('Refresh');
+        refreshItem.connect('activate', () => this._refresh(true));
+        this.menu.addMenuItem(refreshItem);
+
+        const settingsItem = new PopupMenu.PopupMenuItem('Settings');
+        settingsItem.connect('activate', () => extension.openPreferences());
+        this.menu.addMenuItem(settingsItem);
+
+        this.menu.connectObject('open-state-changed',
+            (_menu, open) => {
+                if (open)
+                    this._refresh(false);
+            }, this);
+
+        // Cached tracks are stale once these change.
+        for (const key of ['listenbrainz-user', 'track-count']) {
+            this._settings.connectObject(`changed::${key}`,
+                () => {
+                    this._fetchedAt = 0;
+                }, this);
+        }
+
+        this._showMessage('Open the menu to load recommendations');
+    }
+
+    destroy() {
+        this._cancellable?.cancel();
+        this._cancellable = null;
+        this._settings.disconnectObject(this);
+        this._settings = null;
+        this._extension = null;
+        this._tracks = null;
+        super.destroy();
+    }
+
+    async _refresh(force) {
+        const maxAge = this._settings.get_int('cache-hours') * 3600 * 1000;
+        const fresh = this._tracks && Date.now() - this._fetchedAt < maxAge;
+        if (!force && (fresh || this._cancellable))
+            return;
+
+        this._cancellable?.cancel();
+        const cancellable = new Gio.Cancellable();
+        this._cancellable = cancellable;
+        this._showMessage('Loading…');
+
+        let tracks = null;
+        let error = null;
+        try {
+            tracks = await fetchTracks(this._settings, cancellable);
+        } catch (e) {
+            error = e;
+        }
+
+        // Superseded by a newer request, or the extension was disabled.
+        if (cancellable.is_cancelled())
+            return;
+        this._cancellable = null;
+
+        if (error) {
+            console.error(`Swatch: ${error.message}`);
+            this._tracks = null;
+            this._showMessage(`Could not load recommendations: ${error.message}`);
+        } else if (tracks.length === 0) {
+            this._tracks = null;
+            const user = this._settings.get_string('listenbrainz-user');
+            this._showMessage(`ListenBrainz has no recommendations for ${user} yet`);
+        } else {
+            this._tracks = tracks;
+            this._fetchedAt = Date.now();
+            this._showTracks(tracks);
+        }
+    }
+
+    _showMessage(text) {
+        this._trackSection.removeAll();
+        this._trackSection.addMenuItem(new PopupMenu.PopupMenuItem(text, {reactive: false}));
+    }
+
+    _showTracks(tracks) {
+        this._trackSection.removeAll();
+        for (const track of tracks)
+            this._trackSection.addMenuItem(this._createTrackItem(track));
+    }
+
+    _createTrackItem(track) {
+        const item = new PopupMenu.PopupBaseMenuItem();
+        item.connect('activate', () => playTrack(track, this._settings));
+
+        const labels = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_expand: true,
+            style: 'max-width: 24em;',
+        });
+        labels.add_child(new St.Label({text: track.title}));
+        const details = track.album ? `${track.artist} · ${track.album}` : track.artist;
+        labels.add_child(new St.Label({text: details, style_class: 'dim-label'}));
+        item.add_child(labels);
+
+        if (track.artistMbid) {
+            const artistButton = new St.Button({
+                style_class: 'icon-button',
+                accessible_name: 'Artist on MusicBrainz',
+                y_align: Clutter.ActorAlign.CENTER,
+                child: new St.Icon({
+                    icon_name: 'help-about-symbolic',
+                    style_class: 'popup-menu-icon',
+                }),
+            });
+            artistButton.connect('clicked', () => {
+                Gio.AppInfo.launch_default_for_uri(
+                    `https://musicbrainz.org/artist/${track.artistMbid}`, null);
+                this.menu.close();
+            });
+            item.add_child(artistButton);
+        }
+
+        return item;
+    }
+});
+
+export default class SwatchExtension extends Extension {
+    enable() {
+        this._indicator = new Indicator(this);
+        Main.panel.addToStatusArea(this.uuid, this._indicator);
+    }
+
+    disable() {
+        this._indicator?.destroy();
+        this._indicator = null;
+    }
+}
