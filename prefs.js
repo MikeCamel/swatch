@@ -92,7 +92,7 @@ export default class SwatchPreferences extends ExtensionPreferences {
     _createSpinRow(settings, key, title, lower, upper) {
         const row = new Adw.SpinRow({
             title,
-            adjustment: new Adw.Adjustment({
+            adjustment: new Gtk.Adjustment({
                 lower,
                 upper,
                 step_increment: 1,
