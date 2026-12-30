@@ -28,6 +28,11 @@
       <summary>Track URI template</summary>
       <description>URI passed to the player's OpenUri method. Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}, {tidalId}. For SONE use tidal://track/{tidalId}.</description>
     </key>
+    <key name="hide-unplayable" type="b">
+      <default>false</default>
+      <summary>Hide tracks that need an extra look-up</summary>
+      <description>Show only tracks with a known link for the player, hiding those that would open a search instead.</description>
+    </key>
     <key name="tidal-country" type="s">
       <default>"GB"</default>
       <summary>Tidal country code</summary>

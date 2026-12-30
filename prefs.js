@@ -53,6 +53,14 @@ export default class SwatchPreferences extends ExtensionPreferences {
         settings.bind('uri-template', templateRow, 'text', Gio.SettingsBindFlags.DEFAULT);
         group.add(templateRow);
 
+        const hideRow = new Adw.SwitchRow({
+            title: 'Hide tracks that need an extra look-up',
+            subtitle: 'Show only tracks with a known link for the player. ' +
+                'Applies when the template uses {tidalId}.',
+        });
+        settings.bind('hide-unplayable', hideRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(hideRow);
+
         return group;
     }
 

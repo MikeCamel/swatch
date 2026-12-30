@@ -62,6 +62,11 @@ class SwatchIndicator extends PanelMenu.Button {
             }, this);
 
         // Cached tracks are stale once these change.
+        this._settings.connectObject('changed::hide-unplayable', () => {
+            if (this._tracks)
+                this._showTracks(this._tracks);
+        }, this);
+
         for (const key of ['listenbrainz-user', 'track-count']) {
             this._settings.connectObject(`changed::${key}`,
                 () => {
@@ -132,29 +137,51 @@ class SwatchIndicator extends PanelMenu.Button {
 
     _showTracks(tracks) {
         this._trackSection.removeAll();
-        const flags = tracks.map(track => {
-            const {item, flag} = this._createTrackItem(track);
+        const rows = tracks.map(track => this._createTrackItem(track));
+        for (const {item} of rows)
             this._trackSection.addMenuItem(item);
-            return flag;
-        });
-        this._markPlayable(tracks, flags);
+        this._markPlayable(tracks, rows);
     }
 
     // Looks up each track's Tidal ID in the background and shows the flag on
     // rows that will play directly. Answers are cached, so clicks are quicker too.
-    _markPlayable(tracks, flags) {
+    _markPlayable(tracks, rows) {
         const template = this._settings.get_string('uri-template');
         if (!this._settings.get_string('player-bus-name') || !template.includes('{tidalId}'))
             return;
 
         const generation = ++this._showGeneration;
-        tracks.forEach((track, i) => {
+        const current = () => generation === this._showGeneration;
+
+        // When hiding, rows stay hidden until their link is found.
+        const hide = this._settings.get_boolean('hide-unplayable');
+        let status = null;
+        if (hide) {
+            for (const {item} of rows)
+                item.visible = false;
+            status = new PopupMenu.PopupMenuItem('Checking which tracks will play…', {reactive: false});
+            this._trackSection.addMenuItem(status);
+        }
+
+        const lookups = tracks.map((track, i) =>
             this._resolver.resolve(track).then(id => {
                 // Skip rows replaced by a refresh since the lookup started.
-                if (id && generation === this._showGeneration)
-                    flags[i].opacity = 255;
-            }).catch(() => {});
-        });
+                if (id && current()) {
+                    rows[i].flag.opacity = 255;
+                    rows[i].item.visible = true;
+                }
+            }).catch(() => {}));
+
+        if (hide) {
+            Promise.all(lookups).then(() => {
+                if (!current())
+                    return;
+                if (rows.some(({item}) => item.visible))
+                    status.destroy();
+                else
+                    status.label.text = 'None of these tracks has a direct link';
+            });
+        }
     }
 
     _createTrackItem(track) {
