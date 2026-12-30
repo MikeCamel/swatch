@@ -36,7 +36,7 @@ Without `make`:
 ```sh
 gnome-extensions pack --force \
     --schema=schemas/org.gnome.shell.extensions.swatch.gschema.xml \
-    --extra-source=player.js --extra-source=sources .
+    --extra-source=player.js --extra-source=resolvers --extra-source=sources .
 gnome-extensions install --force swatch@mikecamel.github.io.shell-extension.zip
 dbus-run-session gnome-shell --devkit --wayland
 ```
@@ -44,6 +44,11 @@ dbus-run-session gnome-shell --devkit --wayland
 In the nested session, open a terminal and run
 `gnome-extensions enable swatch@mikecamel.github.io`. On a real session, log
 out and in again after the first install, then enable it the same way.
+
+The nested session has its own D-Bus, so it cannot see a player running on
+your normal desktop. To test playback there, start the player (for example
+SONE) from a terminal inside the nested session; otherwise Swatch reports that
+the player's name "was not provided by any .service files".
 
 Watch the logs with:
 
