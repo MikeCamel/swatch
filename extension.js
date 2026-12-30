@@ -13,7 +13,8 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {playTrack} from './player.js';
-import {TidalResolver} from './resolvers/tidal.js';
+import {LinkResolver} from './resolvers/links.js';
+import {chosenService} from './services.js';
 import {fetchTracks} from './sources/listenbrainz.js';
 
 // How long to keep looking for playable tracks before showing what was found.
@@ -30,7 +31,7 @@ class SwatchIndicator extends PanelMenu.Button {
         this._fetchedAt = 0;
         this._cancellable = null;
         this._showGeneration = 0;
-        this._resolver = new TidalResolver();
+        this._resolver = new LinkResolver();
 
         this.add_child(new St.Icon({
             icon_name: 'audio-x-generic-symbolic',
@@ -66,7 +67,7 @@ class SwatchIndicator extends PanelMenu.Button {
             }, this);
 
         // These only change which of the fetched tracks are shown.
-        for (const key of ['hide-unplayable', 'track-count']) {
+        for (const key of ['hide-unplayable', 'track-count', 'service']) {
             this._settings.connectObject(`changed::${key}`, () => {
                 if (this._tracks)
                     this._showTracks(this._tracks);
@@ -142,12 +143,10 @@ class SwatchIndicator extends PanelMenu.Button {
     _showTracks(tracks) {
         this._trackSection.removeAll();
         const count = this._settings.get_int('track-count');
-        const template = this._settings.get_string('uri-template');
-        const lookingUp = this._settings.get_string('player-bus-name') !== '' &&
-            template.includes('{tidalId}');
+        const service = chosenService(this._settings);
 
-        if (lookingUp && this._settings.get_boolean('hide-unplayable')) {
-            this._showPlayableOnly(tracks, count);
+        if (service && this._settings.get_boolean('hide-unplayable')) {
+            this._showPlayableOnly(tracks, count, service);
             return;
         }
 
@@ -155,10 +154,10 @@ class SwatchIndicator extends PanelMenu.Button {
         for (const track of tracks.slice(0, count)) {
             const {item, flag} = this._createTrackItem(track);
             this._trackSection.addMenuItem(item);
-            if (!lookingUp)
+            if (!service)
                 continue;
             // Flag rows that will play directly. Answers are cached, so clicks are quicker too.
-            this._resolver.resolve(track).then(id => {
+            this._resolver.resolve(track, service).then(id => {
                 // Skip rows replaced by a refresh since the lookup started.
                 if (id && generation === this._showGeneration)
                     flag.opacity = 255;
@@ -168,7 +167,7 @@ class SwatchIndicator extends PanelMenu.Button {
 
     // Works down the playlist until it has found enough tracks with a direct
     // link, adding each row as its link is found.
-    async _showPlayableOnly(tracks, count) {
+    async _showPlayableOnly(tracks, count, service) {
         const generation = ++this._showGeneration;
         const status = new PopupMenu.PopupMenuItem('Checking which tracks will play…', {reactive: false});
         this._trackSection.addMenuItem(status);
@@ -189,7 +188,7 @@ class SwatchIndicator extends PanelMenu.Button {
                 // One at a time, so the search stops as soon as enough are found
                 // and MusicBrainz is not asked about the rest of the playlist.
                 // eslint-disable-next-line no-await-in-loop
-                id = await this._resolver.resolve(track);
+                id = await this._resolver.resolve(track, service);
             } catch {
                 return; // cancelled: the extension was disabled
             }

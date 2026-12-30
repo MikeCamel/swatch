@@ -17,14 +17,8 @@
 
 - **Other players: streaming-service players only** (Mike, 2026-12-30).
   Swatch targets players of external (streaming) sources, not local-file
-  players such as Decibels or GNOME Music.
-  - Spotify first: MPRIS name `org.mpris.MediaPlayer2.spotify`, links of the
-    form `spotify:track:<id>`. MusicBrainz url-rels often carry
-    open.spotify.com links, so the existing resolver pattern should carry over.
-    Check that OpenUri still works and what Spotify's current Web API terms
-    allow for search.
-  - Pick the player from a list of what's installed or running, instead of
-    typing a D-Bus name.
+  players such as Decibels or GNOME Music. Tidal (SONE) and Spotify are in;
+  add more by extending `services.js`.
 
 - **Research: which streaming music players GNOME desktop users actually use**
   (Flathub install counts, distro popularity data, forum surveys), to choose

@@ -18,20 +18,25 @@
       <summary>Cache lifetime in hours</summary>
       <description>How long recommendations are kept before being fetched again. Zero fetches every time the menu opens.</description>
     </key>
-    <key name="player-bus-name" type="s">
+    <key name="service" type="s">
+      <choices>
+        <choice value=""/>
+        <choice value="tidal"/>
+        <choice value="spotify"/>
+      </choices>
       <default>""</default>
-      <summary>Player D-Bus name</summary>
-      <description>MPRIS bus name of the player, for example org.mpris.MediaPlayer2.io.github.lullabyX.sone for the SONE Tidal client.</description>
+      <summary>Streaming service</summary>
+      <description>Where to play tracks: "tidal" (through the SONE app), "spotify", or empty to open tracks on MusicBrainz.</description>
     </key>
-    <key name="uri-template" type="s">
-      <default>""</default>
-      <summary>Track URI template</summary>
-      <description>URI passed to the player's OpenUri method. Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}, {tidalId}. For SONE use tidal://track/{tidalId}.</description>
+    <key name="use-web-player" type="b">
+      <default>false</default>
+      <summary>Use the web player</summary>
+      <description>Open tracks in the service's web player in the browser, instead of the desktop app.</description>
     </key>
     <key name="hide-unplayable" type="b">
       <default>false</default>
       <summary>Hide tracks that need an extra look-up</summary>
-      <description>Show only tracks with a known link for the player, hiding those that would open a search instead.</description>
+      <description>Show only tracks with a known link on the chosen service, hiding those that would open a search instead.</description>
     </key>
   </schema>
 </schemalist>

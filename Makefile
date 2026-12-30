@@ -11,6 +11,7 @@ pack:
 		--schema=schemas/org.gnome.shell.extensions.swatch.gschema.xml \
 		--extra-source=player.js \
 		--extra-source=resolvers \
+		--extra-source=services.js \
 		--extra-source=sources \
 		.
 

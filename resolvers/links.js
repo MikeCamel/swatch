@@ -14,8 +14,6 @@ const MUSICBRAINZ_URL = 'https://musicbrainz.org/ws/2';
 const MUSICBRAINZ_INTERVAL_MS = 1100;
 const MUSICBRAINZ_RETRY_MS = 2000;
 
-const TIDAL_TRACK_LINK = /^https?:\/\/(?:www\.|listen\.)?tidal\.com\/(?:browse\/)?track\/(\d+)/;
-
 function nowMs() {
     return GLib.get_monotonic_time() / 1000;
 }
@@ -44,12 +42,13 @@ function sleep(ms, cancellable) {
 }
 
 /**
- * Finds the Tidal track ID for a recommended track, from the Tidal links that
- * people add to recordings on MusicBrainz. Answers, including "not found", are
- * kept in memory for the life of the resolver; failed requests are not, so
- * the next attempt tries again.
+ * Finds a streaming service's track ID for a recommended track, from the
+ * links people add to recordings on MusicBrainz. Each recording's links are
+ * fetched once and kept in memory for the life of the resolver, so switching
+ * service needs no new requests. Failed requests are not kept, so the next
+ * attempt tries again.
  */
-export class TidalResolver {
+export class LinkResolver {
     constructor() {
         this._cancellable = new Gio.Cancellable();
         this._session = new Soup.Session({user_agent: USER_AGENT, timeout: 20});
@@ -65,27 +64,37 @@ export class TidalResolver {
     }
 
     /**
-     * Look up the Tidal ID of a track.
+     * Look up a track's ID on a streaming service.
      *
      * @param {object} track - a track as returned by fetchTracks()
+     * @param {object} service - an entry from SERVICES
      * @returns {Promise<string|null>} the ID, or null if none could be found
      */
-    resolve(track) {
-        if (!track.recordingMbid)
-            return Promise.resolve(null);
+    async resolve(track, service) {
+        for (const link of await this._links(track)) {
+            const match = service.linkPattern.exec(link);
+            if (match)
+                return match[1];
+        }
+        return null;
+    }
 
-        let answer = this._cache.get(track.recordingMbid);
-        if (!answer) {
-            answer = this._fromMusicBrainz(track.recordingMbid).catch(e => {
+    _links(track) {
+        if (!track.recordingMbid)
+            return Promise.resolve([]);
+
+        let links = this._cache.get(track.recordingMbid);
+        if (!links) {
+            links = this._fromMusicBrainz(track.recordingMbid).catch(e => {
                 if (this._cancellable.is_cancelled())
                     throw e;
-                console.warn(`Swatch: Tidal lookup failed: ${e.message}`);
+                console.warn(`Swatch: MusicBrainz lookup failed: ${e.message}`);
                 this._cache.delete(track.recordingMbid);
-                return null;
+                return [];
             });
-            this._cache.set(track.recordingMbid, answer);
+            this._cache.set(track.recordingMbid, links);
         }
-        return answer;
+        return links;
     }
 
     async _send(message) {
@@ -113,9 +122,9 @@ export class TidalResolver {
         return run;
     }
 
-    // A recording's own URL relationships can include a Tidal track link. A
-    // release's links point at an album, which does not say which track to
-    // play, so they are not used.
+    // Returns the recording's own URL relationships, which can include track
+    // links for streaming services. A release's links point at an album, which
+    // does not say which track to play, so they are not used.
     async _fromMusicBrainz(mbid) {
         const path = `/recording/${encodeURIComponent(mbid)}?inc=url-rels&fmt=json`;
         let response = await this._musicBrainzGet(path);
@@ -126,15 +135,12 @@ export class TidalResolver {
         }
         const {status, body} = response;
         if (status === Soup.Status.NOT_FOUND)
-            return null;
+            return [];
         if (status !== Soup.Status.OK)
             throw new Error(`MusicBrainz returned HTTP ${status}`);
 
-        for (const relation of JSON.parse(body).relations ?? []) {
-            const match = TIDAL_TRACK_LINK.exec(relation.url?.resource ?? '');
-            if (match)
-                return match[1];
-        }
-        return null;
+        return (JSON.parse(body).relations ?? [])
+            .map(relation => relation.url?.resource)
+            .filter(Boolean);
     }
 }

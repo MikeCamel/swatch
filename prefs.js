@@ -7,6 +7,8 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {SERVICES} from './services.js';
+
 export default class SwatchPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         // The window keeps the settings alive for as long as it is open.
@@ -40,22 +42,31 @@ export default class SwatchPreferences extends ExtensionPreferences {
     _createPlayerGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Playback',
-            description: 'Optional. Without these, a click opens the recording on MusicBrainz. ' +
-                'Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}, {tidalId}.',
+            description: 'Swatch finds each track on the service through links on MusicBrainz.',
         });
 
-        const busRow = new Adw.EntryRow({title: 'Player D-Bus name (MPRIS)'});
-        settings.bind('player-bus-name', busRow, 'text', Gio.SettingsBindFlags.DEFAULT);
-        group.add(busRow);
+        // The drop-down lists "None" and then the services, in SERVICES order.
+        const keys = ['', ...Object.keys(SERVICES)];
+        const serviceRow = new Adw.ComboRow({
+            title: 'Play on',
+            model: Gtk.StringList.new(['None (open MusicBrainz)',
+                ...Object.values(SERVICES).map(service => service.name)]),
+            selected: Math.max(0, keys.indexOf(settings.get_string('service'))),
+        });
+        serviceRow.connect('notify::selected', () =>
+            settings.set_string('service', keys[serviceRow.selected]));
+        group.add(serviceRow);
 
-        const templateRow = new Adw.EntryRow({title: 'Track URI template'});
-        settings.bind('uri-template', templateRow, 'text', Gio.SettingsBindFlags.DEFAULT);
-        group.add(templateRow);
+        const webRow = new Adw.SwitchRow({
+            title: 'Use the web player',
+            subtitle: 'Open tracks in your browser instead of the desktop app',
+        });
+        settings.bind('use-web-player', webRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(webRow);
 
         const hideRow = new Adw.SwitchRow({
             title: 'Hide tracks that need an extra look-up',
-            subtitle: 'Show only tracks with a known link for the player. ' +
-                'Applies when the template uses {tidalId}.',
+            subtitle: 'Show only tracks with a known link on the chosen service',
         });
         settings.bind('hide-unplayable', hideRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(hideRow);

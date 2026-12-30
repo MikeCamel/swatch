@@ -6,27 +6,15 @@ import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {chosenService} from './services.js';
+
 Gio._promisify(Gio.DBusConnection.prototype, 'call', 'call_finish');
 
 const MPRIS_PATH = '/org/mpris/MediaPlayer2';
 const MPRIS_PLAYER = 'org.mpris.MediaPlayer2.Player';
 
-function fillTemplate(template, track) {
-    return template.replace(/\{(\w+)\}/g, (placeholder, field) => {
-        const value = track[field];
-        return value === undefined ? placeholder : encodeURIComponent(value ?? '');
-    });
-}
-
-function openRecordingPage(track) {
-    if (!track.recordingMbid)
-        return;
-    Gio.AppInfo.launch_default_for_uri(`https://musicbrainz.org/recording/${track.recordingMbid}`, null);
-}
-
-function openTidalSearch(track) {
-    const query = encodeURIComponent(`${track.artist} ${track.title}`);
-    Gio.AppInfo.launch_default_for_uri(`https://tidal.com/search?q=${query}`, null);
+function openUri(uri) {
+    Gio.AppInfo.launch_default_for_uri(uri, null);
 }
 
 async function isRunning(busName) {
@@ -38,51 +26,57 @@ async function isRunning(busName) {
     return running;
 }
 
+async function playInApp(service, id) {
+    const uri = service.appUri(id);
+    if (await isRunning(service.busName)) {
+        await Gio.DBus.session.call(
+            service.busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
+            new GLib.Variant('(s)', [uri]),
+            null, Gio.DBusCallFlags.NO_AUTO_START, -1, null);
+        return;
+    }
+
+    // The apps handle their own links, so opening one starts the app and
+    // plays the track.
+    try {
+        openUri(uri);
+    } catch {
+        throw new Error(`${service.name} is not running, and no app is set up to open its links. ` +
+            'Start it and try again.');
+    }
+}
+
 /**
- * Play a track through the configured MPRIS player.
+ * Play a track on the streaming service chosen in the settings.
  *
  * @param {object} track - a track as returned by fetchTracks()
  * @param {Gio.Settings} settings - the extension settings
- * @param {TidalResolver} resolver - finds Tidal IDs for templates using {tidalId}
+ * @param {LinkResolver} resolver - finds the track's ID on the service
  */
 export async function playTrack(track, settings, resolver) {
-    const busName = settings.get_string('player-bus-name');
-    const template = settings.get_string('uri-template');
+    const service = chosenService(settings);
 
     try {
-        if (!busName || !template) {
-            openRecordingPage(track);
-            Main.notify('Playback is not configured',
-                'Set a player and URI template in the Swatch settings. Opened the recording on MusicBrainz instead.');
+        if (!service) {
+            if (track.recordingMbid)
+                openUri(`https://musicbrainz.org/recording/${track.recordingMbid}`);
+            Main.notify('No player chosen',
+                'Choose one in the Swatch settings. Opened the recording on MusicBrainz instead.');
             return;
         }
 
-        const values = {...track};
-        if (template.includes('{tidalId}')) {
-            values.tidalId = await resolver.resolve(track);
-            if (!values.tidalId) {
-                openTidalSearch(track);
-                Main.notify('Tidal track not found',
-                    `Opened a Tidal search for "${track.title}" in your browser.`);
-                return;
-            }
+        const id = await resolver.resolve(track, service);
+        if (!id) {
+            openUri(service.searchUrl(`${track.artist} ${track.title}`));
+            Main.notify(`Not found on ${service.name}`,
+                `Opened a search for "${track.title}" in your browser.`);
+            return;
         }
 
-        const uri = fillTemplate(template, values);
-        if (await isRunning(busName)) {
-            await Gio.DBus.session.call(
-                busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
-                new GLib.Variant('(s)', [uri]),
-                null, Gio.DBusCallFlags.NO_AUTO_START, -1, null);
-        } else {
-            // Players that handle their own URI scheme (SONE does for tidal://)
-            // start up and play the track when given the link.
-            try {
-                Gio.AppInfo.launch_default_for_uri(uri, null);
-            } catch {
-                throw new Error('The player is not running, and no app is set up to open this link. Start the player and try again.');
-            }
-        }
+        if (settings.get_boolean('use-web-player'))
+            openUri(service.webUrl(id));
+        else
+            await playInApp(service, id);
     } catch (e) {
         if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
             return;
