@@ -34,6 +34,16 @@ class SwatchIndicator extends PanelMenu.Button {
 
         this._trackSection = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(this._trackSection);
+
+        // addMenuItem() links the section to the menu; then move it into a
+        // scroll view so a long list can't push Refresh and Settings off screen.
+        this.menu.box.remove_child(this._trackSection.actor);
+        const scrollView = new St.ScrollView({
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            child: this._trackSection.actor,
+        });
+        this.menu.box.insert_child_at_index(scrollView, 0);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
         const refreshItem = new PopupMenu.PopupMenuItem('Refresh');
