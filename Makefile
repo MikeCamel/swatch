@@ -10,6 +10,7 @@ pack:
 	gnome-extensions pack --force \
 		--schema=schemas/org.gnome.shell.extensions.swatch.gschema.xml \
 		--extra-source=player.js \
+		--extra-source=resolvers \
 		--extra-source=sources \
 		.
 

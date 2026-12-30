@@ -21,12 +21,27 @@
     <key name="player-bus-name" type="s">
       <default>""</default>
       <summary>Player D-Bus name</summary>
-      <description>MPRIS bus name of the player, for example org.mpris.MediaPlayer2.sone.</description>
+      <description>MPRIS bus name of the player, for example org.mpris.MediaPlayer2.io.github.lullabyX.sone for the SONE Tidal client.</description>
     </key>
     <key name="uri-template" type="s">
       <default>""</default>
       <summary>Track URI template</summary>
-      <description>URI passed to the player's OpenUri method. Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}.</description>
+      <description>URI passed to the player's OpenUri method. Placeholders: {title}, {artist}, {album}, {recordingMbid}, {artistMbid}, {tidalId}. For SONE use tidal://track/{tidalId}.</description>
+    </key>
+    <key name="tidal-country" type="s">
+      <default>"GB"</default>
+      <summary>Tidal country code</summary>
+      <description>Two-letter country code (ISO 3166-1) used when searching the Tidal catalogue.</description>
+    </key>
+    <key name="tidal-client-id" type="s">
+      <default>""</default>
+      <summary>Tidal client ID</summary>
+      <description>Client ID of an app created at developer.tidal.com. Only used if MusicBrainz has no Tidal link for a track.</description>
+    </key>
+    <key name="tidal-client-secret" type="s">
+      <default>""</default>
+      <summary>Tidal client secret</summary>
+      <description>Client secret of the app. Stored unencrypted in the dconf settings database.</description>
     </key>
   </schema>
 </schemalist>

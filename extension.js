@@ -12,6 +12,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {playTrack} from './player.js';
+import {TidalResolver} from './resolvers/tidal.js';
 import {fetchTracks} from './sources/listenbrainz.js';
 
 const Indicator = GObject.registerClass(
@@ -24,6 +25,7 @@ class SwatchIndicator extends PanelMenu.Button {
         this._tracks = null;
         this._fetchedAt = 0;
         this._cancellable = null;
+        this._resolver = new TidalResolver(this._settings);
 
         this.add_child(new St.Icon({
             icon_name: 'audio-x-generic-symbolic',
@@ -62,6 +64,8 @@ class SwatchIndicator extends PanelMenu.Button {
     destroy() {
         this._cancellable?.cancel();
         this._cancellable = null;
+        this._resolver.destroy();
+        this._resolver = null;
         this._settings.disconnectObject(this);
         this._settings = null;
         this._extension = null;
@@ -121,7 +125,7 @@ class SwatchIndicator extends PanelMenu.Button {
 
     _createTrackItem(track) {
         const item = new PopupMenu.PopupBaseMenuItem();
-        item.connect('activate', () => playTrack(track, this._settings));
+        item.connect('activate', () => playTrack(track, this._settings, this._resolver));
 
         const labels = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,

@@ -1,6 +1,6 @@
 {
   "name": "Swatch",
-  "description": "Recommended tracks from ListenBrainz in the top bar. Early release: playback is a stub.",
+  "description": "Recommended tracks from ListenBrainz in the top bar..",
   "uuid": "swatch@mikecamel.github.io",
   "shell-version": ["51"],
   "url": "https://github.com/mikecamel/swatch",
