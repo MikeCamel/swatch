@@ -17,7 +17,7 @@ import {TidalResolver} from './resolvers/tidal.js';
 import {fetchTracks} from './sources/listenbrainz.js';
 
 // How long to keep looking for playable tracks before showing what was found.
-const PLAYABLE_SEARCH_LIMIT_S = 60;
+const PLAYABLE_SEARCH_LIMIT_S = 120;
 
 const Indicator = GObject.registerClass(
 class SwatchIndicator extends PanelMenu.Button {
@@ -30,7 +30,7 @@ class SwatchIndicator extends PanelMenu.Button {
         this._fetchedAt = 0;
         this._cancellable = null;
         this._showGeneration = 0;
-        this._resolver = new TidalResolver(this._settings);
+        this._resolver = new TidalResolver();
 
         this.add_child(new St.Icon({
             icon_name: 'audio-x-generic-symbolic',
@@ -206,7 +206,7 @@ class SwatchIndicator extends PanelMenu.Button {
 
         // Answers found so far are cached, so a refresh carries on from here.
         if (timedOut)
-            status.label.text = `Found ${shown} of ${count} in a minute. Refresh to look further.`;
+            status.label.text = `Found ${shown} of ${count} in two minutes. Refresh to look further.`;
         else if (shown === 0)
             status.label.text = 'None of these tracks has a direct link';
         else

@@ -64,44 +64,29 @@ accepts `tidal://track/<id>` through MPRIS. In the Swatch preferences set:
 - Player D-Bus name: `org.mpris.MediaPlayer2.io.github.lullabyX.sone`
 - Track URI template: `tidal://track/{tidalId}`
 
-Clicking a track then finds its Tidal ID, lazily and only for that track:
+Swatch finds each track's Tidal ID from MusicBrainz: the recording's URL
+relationships are checked for a `tidal.com/track/<id>` link. Requests identify
+Swatch and are spaced at least 1.1 seconds apart, as MusicBrainz asks. Release
+links are ignored, because they name an album, not a track. Tracks with a link
+are marked with a play icon; clicking a track without one opens a Tidal search
+in your browser. Answers, including "not found", are remembered until the
+extension is disabled.
 
-1. **MusicBrainz.** The recording's URL relationships are checked for a
-   `tidal.com/track/<id>` link. Requests identify Swatch and are spaced at
-   least 1.1 seconds apart, as MusicBrainz asks. Release links are ignored,
-   because they name an album, not a track.
-2. **Tidal search.** If MusicBrainz has no link and you have entered Tidal
-   developer credentials, Swatch signs in with the client-credentials flow and
-   searches the catalogue for artist and title. It takes the first result whose
-   artist matches and whose title matches exactly (ignoring case and
-   punctuation), or starts with the wanted title.
-3. **Browser.** Otherwise Swatch opens a Tidal search page and notifies you.
+With **Hide tracks that need an extra look-up** switched on, Swatch works down
+the recommendation playlist until it has found enough tracks with a link, for
+up to two minutes.
 
-Answers, including "not found", are remembered until the extension is disabled.
-
-### Tidal developer app
-
-Only step 2 needs this; step 1 works without it.
-
-1. Sign in at <https://developer.tidal.com> and accept the developer terms.
-2. Create an app in the dashboard. Client-credentials search needs no redirect
-   URL or user scopes.
-3. Copy the client ID and client secret into the Tidal group in the Swatch
-   preferences, and set the country code (default `GB`).
-
-### Where the secret is kept
-
-The client secret is stored in GSettings, so it sits unencrypted in your dconf
-database, readable by your user account. libsecret would be better practice,
-but it could not be tried inside GNOME Shell 51 and the nested devkit session
-here, which has no keyring. The risk is limited: the secret only allows
-catalogue searches, belongs to an app you create yourself, and can be rotated
-in the Tidal dashboard. Do not reuse a secret from an app with wider access.
+If SONE is not running, Swatch opens the `tidal://` link instead, which starts
+SONE with that track.
 
 ## Future work
 
 - More scrobble sources beyond ListenBrainz.
-- Other music players: Spotify, and local-library players, via MPRIS.
+- Other streaming-service players, starting with Spotify, via MPRIS.
+- Tidal catalogue lookups (by ISRC, then by artist and title) through a
+  user-registered Tidal developer app, for tracks MusicBrainz has no link for.
+  Built and then removed before release; see commit 5ce621e.
+- Play all the available tracks in order (needs queueing support in SONE).
 - Different suggestion criteria: most recent listens, artists not heard in a
   while, mood through ListenBrainz Radio tags, and new albums.
 - Better artist links.

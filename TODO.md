@@ -34,3 +34,14 @@
   `tidal://search/<url-encoded query>` links. If it lands, use it when no
   Tidal ID is found, before the browser fallback: it needs no Tidal developer
   credentials, though Mike picks the track from SONE's results himself.
+
+- **Tidal developer app (possible improvement).** ISRC and text-search
+  lookups through Tidal's API were built, then removed from settings and code
+  (Mike, 2026-12-30). The last version with them is commit 5ce621e
+  (`resolvers/tidal.js`, Tidal group in `prefs.js`). Check the developer terms'
+  clause on combining Tidal content with other services before reviving it.
+
+- **"Play available tracks".** SONE's MPRIS OpenUri replaces its queue with one
+  track, and it has no MPRIS TrackList or queueing link. Options: ask SONE for
+  a queueing route, or have Swatch watch MPRIS and send the next track when one
+  ends.
