@@ -14,6 +14,7 @@ const TIDAL_API_URL = 'https://openapi.tidal.com/v2';
 
 // MusicBrainz allows one request per second on average.
 const MUSICBRAINZ_INTERVAL_MS = 1100;
+const MUSICBRAINZ_RETRY_MS = 2000;
 // Renew the Tidal token a little early so it never expires mid-request.
 const TOKEN_MARGIN_MS = 60000;
 
@@ -174,7 +175,14 @@ export class TidalResolver {
             return null;
 
         const mbid = encodeURIComponent(track.recordingMbid);
-        const {status, body} = await this._musicBrainzGet(`/recording/${mbid}?inc=url-rels&fmt=json`);
+        const path = `/recording/${mbid}?inc=url-rels&fmt=json`;
+        let response = await this._musicBrainzGet(path);
+        // MusicBrainz answers 503 when it is busy; one retry after a pause usually works.
+        if (response.status === Soup.Status.SERVICE_UNAVAILABLE) {
+            await sleep(MUSICBRAINZ_RETRY_MS, this._cancellable);
+            response = await this._musicBrainzGet(path);
+        }
+        const {status, body} = response;
         if (status === Soup.Status.NOT_FOUND)
             return null;
         if (status !== Soup.Status.OK)
