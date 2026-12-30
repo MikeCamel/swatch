@@ -46,6 +46,23 @@ async function playInApp(service, id) {
     }
 }
 
+// Without a track ID, search the service: in the desktop app when it accepts
+// search links, otherwise in the browser.
+function searchFor(track, service, useWebPlayer) {
+    const query = `${track.artist} ${track.title}`;
+    if (service.appSearchUri && !useWebPlayer) {
+        try {
+            openUri(service.appSearchUri(query));
+            return;
+        } catch {
+            // No app handles the link; fall back to the browser.
+        }
+    }
+    openUri(service.searchUrl(query));
+    Main.notify(`Not found on ${service.name}`,
+        `Opened a search for "${track.title}" in your browser.`);
+}
+
 /**
  * Play a track on the streaming service chosen in the settings.
  *
@@ -65,15 +82,14 @@ export async function playTrack(track, settings, resolver) {
             return;
         }
 
+        const useWebPlayer = settings.get_boolean('use-web-player');
         const id = await resolver.resolve(track, service);
         if (!id) {
-            openUri(service.searchUrl(`${track.artist} ${track.title}`));
-            Main.notify(`Not found on ${service.name}`,
-                `Opened a search for "${track.title}" in your browser.`);
+            searchFor(track, service, useWebPlayer);
             return;
         }
 
-        if (settings.get_boolean('use-web-player'))
+        if (useWebPlayer)
             openUri(service.webUrl(id));
         else
             await playInApp(service, id);

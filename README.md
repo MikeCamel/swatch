@@ -76,7 +76,7 @@ relationships are checked for a link to the service's track page. Requests
 identify Swatch and are spaced at least 1.1 seconds apart, as MusicBrainz asks.
 Release links are ignored, because they name an album, not a track. Tracks
 with a link are marked with a play icon; clicking a track without one opens a
-search on the service in your browser. A recording's links are remembered
+search on the service: in the Spotify app, or otherwise in your browser. A recording's links are remembered
 until the extension is disabled, so changing service needs no new look-ups.
 
 With **Hide tracks that need an extra look-up** switched on, Swatch works down
