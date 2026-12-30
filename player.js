@@ -29,6 +29,15 @@ function openTidalSearch(track) {
     Gio.AppInfo.launch_default_for_uri(`https://tidal.com/search?q=${query}`, null);
 }
 
+async function isRunning(busName) {
+    const reply = await Gio.DBus.session.call(
+        'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+        'NameHasOwner', new GLib.Variant('(s)', [busName]),
+        new GLib.VariantType('(b)'), Gio.DBusCallFlags.NONE, -1, null);
+    const [running] = reply.deepUnpack();
+    return running;
+}
+
 /**
  * Play a track through the configured MPRIS player.
  *
@@ -59,10 +68,21 @@ export async function playTrack(track, settings, resolver) {
             }
         }
 
-        await Gio.DBus.session.call(
-            busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
-            new GLib.Variant('(s)', [fillTemplate(template, values)]),
-            null, Gio.DBusCallFlags.NONE, -1, null);
+        const uri = fillTemplate(template, values);
+        if (await isRunning(busName)) {
+            await Gio.DBus.session.call(
+                busName, MPRIS_PATH, MPRIS_PLAYER, 'OpenUri',
+                new GLib.Variant('(s)', [uri]),
+                null, Gio.DBusCallFlags.NO_AUTO_START, -1, null);
+        } else {
+            // Players that handle their own URI scheme (SONE does for tidal://)
+            // start up and play the track when given the link.
+            try {
+                Gio.AppInfo.launch_default_for_uri(uri, null);
+            } catch {
+                throw new Error('The player is not running, and no app is set up to open this link. Start the player and try again.');
+            }
+        }
     } catch (e) {
         if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
             return;
