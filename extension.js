@@ -25,6 +25,7 @@ class SwatchIndicator extends PanelMenu.Button {
         this._tracks = null;
         this._fetchedAt = 0;
         this._cancellable = null;
+        this._showGeneration = 0;
         this._resolver = new TidalResolver(this._settings);
 
         this.add_child(new St.Icon({
@@ -72,6 +73,7 @@ class SwatchIndicator extends PanelMenu.Button {
     }
 
     destroy() {
+        this._showGeneration++;
         this._cancellable?.cancel();
         this._cancellable = null;
         this._resolver.destroy();
@@ -123,19 +125,50 @@ class SwatchIndicator extends PanelMenu.Button {
     }
 
     _showMessage(text) {
+        this._showGeneration++;
         this._trackSection.removeAll();
         this._trackSection.addMenuItem(new PopupMenu.PopupMenuItem(text, {reactive: false}));
     }
 
     _showTracks(tracks) {
         this._trackSection.removeAll();
-        for (const track of tracks)
-            this._trackSection.addMenuItem(this._createTrackItem(track));
+        const flags = tracks.map(track => {
+            const {item, flag} = this._createTrackItem(track);
+            this._trackSection.addMenuItem(item);
+            return flag;
+        });
+        this._markPlayable(tracks, flags);
+    }
+
+    // Looks up each track's Tidal ID in the background and shows the flag on
+    // rows that will play directly. Answers are cached, so clicks are quicker too.
+    _markPlayable(tracks, flags) {
+        const template = this._settings.get_string('uri-template');
+        if (!this._settings.get_string('player-bus-name') || !template.includes('{tidalId}'))
+            return;
+
+        const generation = ++this._showGeneration;
+        tracks.forEach((track, i) => {
+            this._resolver.resolve(track).then(id => {
+                // Skip rows replaced by a refresh since the lookup started.
+                if (id && generation === this._showGeneration)
+                    flags[i].opacity = 255;
+            }).catch(() => {});
+        });
     }
 
     _createTrackItem(track) {
         const item = new PopupMenu.PopupBaseMenuItem();
         item.connect('activate', () => playTrack(track, this._settings, this._resolver));
+
+        // Transparent until a link is found, so rows stay aligned.
+        const flag = new St.Icon({
+            icon_name: 'media-playback-start-symbolic',
+            style_class: 'popup-menu-icon',
+            y_align: Clutter.ActorAlign.CENTER,
+            opacity: 0,
+        });
+        item.add_child(flag);
 
         const labels = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -165,7 +198,7 @@ class SwatchIndicator extends PanelMenu.Button {
             item.add_child(artistButton);
         }
 
-        return item;
+        return {item, flag};
     }
 });
 
