@@ -31,7 +31,12 @@ make install     # pack, then gnome-extensions install --force
 make nested      # install, then run a nested GNOME Shell (needs mutter-devkit)
 ```
 
-Without `make`:
+The version shows under **About** in the preferences. `make pack` adds the
+git commit to it (for example `0.2+ee65aac`, with `-dirty` if there are
+uncommitted changes), so you can check which build is installed. Please
+include it when you report a problem.
+
+Without `make` (the version then shows without the commit):
 
 ```sh
 gnome-extensions pack --force \

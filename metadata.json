@@ -1,8 +1,11 @@
 {
   "name": "Swatch",
-  "description": "Recommended tracks from ListenBrainz in the top bar..",
+  "description": "Recommended tracks from ListenBrainz in the top bar.",
   "uuid": "swatch@mikecamel.github.io",
-  "shell-version": ["51"],
+  "version-name": "0.2",
+  "shell-version": [
+    "51"
+  ],
   "url": "https://github.com/mikecamel/swatch",
   "settings-schema": "org.gnome.shell.extensions.swatch"
 }

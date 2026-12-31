@@ -17,7 +17,22 @@ export default class SwatchPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage();
         page.add(this._createSourceGroup(window._settings));
         page.add(this._createPlayerGroup(window._settings));
+        page.add(this._createAboutGroup());
         window.add(page);
+    }
+
+    // The version, so testers and users reporting problems can say which
+    // build they run. `make pack` adds the git commit to version-name.
+    _createAboutGroup() {
+        const group = new Adw.PreferencesGroup({title: 'About'});
+        const version = this.metadata['version-name'] ??
+            String(this.metadata.version ?? 'unknown');
+        group.add(new Adw.ActionRow({
+            title: 'Version',
+            subtitle: version,
+            subtitle_selectable: true,
+        }));
+        return group;
     }
 
     _createSourceGroup(settings) {
