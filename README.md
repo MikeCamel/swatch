@@ -70,6 +70,13 @@ In the nested session, open a terminal and run
 `gnome-extensions enable swatch@mikecamel.github.io`. On a real session, log
 out and in again after the first install, then enable it the same way.
 
+After each later install on a real session, log out and in again too.
+Disabling and enabling the extension is not enough: GNOME Shell keeps the
+`metadata.json` and JavaScript modules it loaded at login, so the old
+`extension.js` keeps running, and the preferences (a separate process that
+does load the new `prefs.js`) show the version as "unknown". A nested session
+(`make nested`) starts afresh each time, so it needs no logout.
+
 The nested session has its own D-Bus, so it cannot see a player running on
 your normal desktop. To test playback there, start the player (for example
 SONE) from a terminal inside the nested session; otherwise Swatch reports that
