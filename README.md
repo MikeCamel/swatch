@@ -42,6 +42,25 @@ gnome-extensions install --force swatch@mikecamel.github.io.shell-extension.zip
 dbus-run-session gnome-shell --devkit --wayland
 ```
 
+### Testing on another machine
+
+If you edit Swatch on one machine and test it on another, don't copy the
+project folder: most of its files are ESLint's `node_modules/` and git's own
+objects. Clone it over SSH once, then pull only the changes, including commits
+you haven't pushed:
+
+```sh
+# once, on the test machine
+git clone dev-machine:path/to/swatch ~/Projects/swatch
+
+# each time
+cd ~/Projects/swatch && git pull && make install
+```
+
+The test machine needs `git`, `make` and `gnome-extensions`, not Node.js;
+`npm` is only for linting. Only committed changes travel this way, so commit
+first.
+
 In the nested session, open a terminal and run
 `gnome-extensions enable swatch@mikecamel.github.io`. On a real session, log
 out and in again after the first install, then enable it the same way.
