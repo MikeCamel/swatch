@@ -69,7 +69,8 @@ Choose a service under **Play on** in the preferences:
 - **Tidal (TIDAL Hi-Fi).** Opens the track's page in
   [TIDAL Hi-Fi](https://github.com/Mastermindzh/tidal-hifi), a wrapper for the
   Tidal website, by opening the `tidal://` link in it. You may need to press
-  play.
+  play. The Flathub build's `.desktop` file does not pass links on, so Swatch
+  runs `flatpak run com.mastermindzh.tidal-hifi <link>` instead.
 - **Spotify.** Plays in the Spotify desktop app through MPRIS `OpenUri` with
   `spotify:track:<id>` links.
 

@@ -16,7 +16,11 @@
 - **Next players** (research 2026-12-30, Flathub installs, total and per day
   over the last 30 days; installs, not active users):
   - Other Tidal clients: High Tide and TIDAL Hi-Fi added 2026-12-30 (neither
-    has MPRIS `OpenUri`; Swatch opens `tidal://` links in them). To test.
+    has MPRIS `OpenUri`; Swatch opens `tidal://` links in them). High Tide
+    tested 2026-12-31 (works, app open or closed). TIDAL Hi-Fi's Flathub
+    `.desktop` file has no `%u`, so Swatch now runs the Flatpak with the link
+    directly; to test. Worth reporting to flathub/com.mastermindzh.tidal-hifi
+    (`desktop-file-install --set-key=Exec` drops `%U`).
   - Other Spotify clients: Spot, Riff (~104/day, growing) and Spotube register
     `spotify:`. Check bus names and `OpenUri`.
   - New services: Deezer (`dev.aunetx.deezer`, 130k, registers `deezer://`;

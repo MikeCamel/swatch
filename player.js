@@ -26,21 +26,35 @@ async function isRunning(busName) {
     return running;
 }
 
+// Some Flatpak builds drop the link argument (%u) from the .desktop file's
+// Exec line, although the app itself accepts links on its command line (for
+// example TIDAL Hi-Fi on Flathub). For those, run the Flatpak with the link
+// directly.
+function flatpakLauncher(appInfo) {
+    const flatpakId = appInfo.get_string('X-Flatpak');
+    if (!flatpakId)
+        return null;
+    return Gio.AppInfo.create_from_commandline(
+        `flatpak run ${GLib.shell_quote(flatpakId)} %u`,
+        appInfo.get_name(), Gio.AppInfoCreateFlags.SUPPORTS_URIS);
+}
+
 // The installed app to open the service's links with: the default handler for
 // the link type if it is the chosen app, otherwise the first of the app's
-// .desktop files that is installed and accepts links.
+// .desktop files that is installed and accepts links, otherwise a Flatpak
+// whose .desktop file drops links.
 function findApp(app, uri) {
     const scheme = GLib.uri_peek_scheme(uri);
     const handler = scheme ? Gio.AppInfo.get_default_for_uri_scheme(scheme) : null;
-    if (handler && app.desktopIds.includes(handler.get_id()))
+    if (handler && app.desktopIds.includes(handler.get_id()) && handler.supports_uris())
         return handler;
 
-    for (const desktopId of app.desktopIds) {
-        const appInfo = Gio.DesktopAppInfo.new(desktopId);
-        if (appInfo?.supports_uris())
-            return appInfo;
-    }
-    return null;
+    const installed = app.desktopIds
+        .map(desktopId => Gio.DesktopAppInfo.new(desktopId))
+        .filter(appInfo => appInfo);
+    return installed.find(appInfo => appInfo.supports_uris()) ??
+        installed.map(flatpakLauncher).find(launcher => launcher) ??
+        null;
 }
 
 // Opens a link in the chosen app, starting it if need be. The apps pass links
