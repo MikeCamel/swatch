@@ -14,8 +14,19 @@
     directly. Tested 2026-12-31 (works).
     Reported: https://github.com/flathub/com.mastermindzh.tidal-hifi/issues/65;
     drop the `flatpak run` fallback in `player.js` once fixed.
-  - Other Spotify clients: Spot, Riff (~104/day, growing) and Spotube register
-    `spotify:`. Check bus names and `OpenUri`.
+  - Other Spotify clients (checked 2027-01-01; none can play a track from
+    Swatch yet):
+    - Spot: end-of-life on Flathub (last release Dec 2024); its README points
+      to Riff. Skip.
+    - Riff (`dev.diegovsky.Riff`, repo Riff-Developers/riff, active): bus name
+      `org.mpris.MediaPlayer2.dev.diegovsky.Riff`, but MPRIS `OpenUri` returns
+      NotSupported. It registers `spotify:` and opens album, artist, playlist
+      and user links, but `AppAction::OpenURI` maps `Link::Track` to None
+      ("Failed to open link!"), reported upstream as
+      https://github.com/Riff-Developers/riff/issues/318. Add Riff once it
+      plays (or at least shows) track links.
+    - Spotube (v6, Kotlin rewrite, plugin-based): no `spotify:` MimeType, MPRIS
+      `OpenUri` ignored, desktop deep links not wired up. Skip.
   - New services: Deezer (`dev.aunetx.deezer`, 130k, registers `deezer://`;
     path format unknown), Apple Music through Cider (261k; `music://`,
     unclear) or YouTube Music (YTMDesktop 189k; web links only, no scheme).
