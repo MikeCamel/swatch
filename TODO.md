@@ -24,7 +24,9 @@
       and user links, but `AppAction::OpenURI` maps `Link::Track` to None
       ("Failed to open link!"), reported upstream as
       https://github.com/Riff-Developers/riff/issues/318. Add Riff once it
-      plays (or at least shows) track links.
+      plays (or at least shows) track links. Riff accepts no AI-generated
+      contributions (README and CONTRIBUTING.md), so don't comment on #318 or
+      offer a PR from Skein; just wait for a fix.
     - Spotube (v6, Kotlin rewrite, plugin-based): no `spotify:` MimeType, MPRIS
       `OpenUri` ignored, desktop deep links not wired up. Skip.
   - New services: Deezer (`dev.aunetx.deezer`, 130k, registers `deezer://`;
